@@ -1,0 +1,48 @@
+1. Open a tunnel to the Argo CD UI.
+In VS Code, open a second terminal (click the + in the terminal panel), then run:
+
+bash
+kubectl port-forward svc/argocd-server -n argocd 8080:443
+
+Leave this terminal running. Closing it closes the tunnel.
+
+2. Get the admin password (in your first terminal):
+
+bash
+kubectl get secret argocd-initial-admin-secret -n argocd \
+  -o jsonpath="{.data.password}" | base64 -d; echo
+
+Copy the output.
+
+3. Open the UI.
+In your browser, go to https://localhost:8080. You'll see a certificate warning because the certificate is self-signed. Click Advanced → Proceed (in Chrome, or type thisisunsafe on the warning page).
+
+Username: admin
+Password: the value from item 2
+
+4. Log in with the CLI (first terminal):
+
+bash
+argocd login localhost:8080 --username admin --password '<password>' --insecure
+argocd account get-user-info
+
+5. Change the admin password:
+
+bash
+argocd account update-password
+
+It asks for the current password, then the new one. Save the new one in your password manager.
+
+6. Delete the initial password secret (no longer needed, and safer):
+
+bash
+kubectl delete secret argocd-initial-admin-secret -n argocd
+
+7. Quick check:
+
+bash
+argocd cluster list
+
+You should see https://kubernetes.default.svc (the management cluster itself) listed.
+
+Reply yes when you're logged in to the UI. Step 5 is connecting your GitLab repo.
