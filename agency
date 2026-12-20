@@ -1,0 +1,21 @@
+{
+    "Version": "5.0",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "iam:agencies:create",
+                "iam:agencies:revokeRoleOnProject",
+                "iam:agencies:grantRoleOnProject",
+                "iam:agencies:grantRole",
+                "iam:roles:create",
+                "iam:roles:update",
+                "iam:roles:list",
+                "iam:agencies:list"
+            ],
+            "Resource": [
+                "*"
+            ]
+        }
+    ]
+}
