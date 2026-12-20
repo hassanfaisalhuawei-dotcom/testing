@@ -1,0 +1,51 @@
+2. Add the Argo Helm repo:
+
+bash
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update
+
+3. Pick a version to pin:
+
+bash
+helm search repo argo/argo-cd --versions | head -5
+
+Note the top CHART VERSION.
+
+4. Create a project folder and the namespace:
+
+bash
+mkdir -p ~/argocd-setup && cd ~/argocd-setup
+kubectl create namespace argocd
+
+5. Create the values file:
+
+bash
+cat > values-argocd.yaml <<'EOF'
+server:
+  replicas: 2
+repoServer:
+  replicas: 2
+applicationSet:
+  replicas: 2
+controller:
+  replicas: 1
+redis-ha:
+  enabled: false
+EOF
+
+To edit it in VS Code: code values-argocd.yaml. If code isn't found, open VS Code → Cmd+Shift+P → Shell Command: Install 'code' command in PATH.
+
+6. Install:
+
+bash
+helm upgrade --install argocd argo/argo-cd \
+  -n argocd \
+  --version <CHART-VERSION> \
+  -f values-argocd.yaml
+
+7. Watch the pods (1–3 minutes):
+
+bash
+kubectl get pods -n argocd -w
+
+Press Ctrl+C when everything is Running.
