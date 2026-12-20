@@ -36,3 +36,43 @@ bash
 kubectl version --client
 helm version
 argocd version --client
+
+
+
+
+Step 2: Connect your Mac to CCE over VPN
+
+1. Allow VPN users to reach the API server (Huawei Cloud console):
+
+VPC console → Security Groups → find the cluster's control-plane group (named like <cluster-name>-cce-control-xxxx)
+Inbound Rules → Add Rule: Protocol TCP, Port 5443, Source = your VPN client CIDR (e.g. 192.168.100.0/24)
+
+2. Check your permissions:
+CCE console → Permissions → make sure your IAM user has cluster-admin on the management cluster.
+
+3. Download the intranet kubeconfig:
+CCE console → management cluster → Overview → Connection Information → kubectl → Configure → choose a validity period (e.g. 1 year) → Download. It lands in your Downloads folder.
+
+4. Move it into place (VS Code terminal; adjust the file name if it's different):
+
+bash
+mkdir -p ~/.kube
+mv ~/Downloads/kubeconfig.yaml ~/.kube/config
+chmod 600 ~/.kube/config
+
+5. Connect the VPN, then check you can reach the API server:
+
+bash
+grep server ~/.kube/config            # note the private IP
+nc -vz <that-private-IP> 5443
+
+succeeded means the network path is good. If it times out, the problem is the VPN route or the security group from item 1.
+
+6. Test kubectl:
+
+bash
+kubectl config get-contexts
+kubectl config use-context internal
+kubectl get nodes
+
+Reply yes when your nodes show Ready, or paste the error if something fails. Next is Step 3: installing Argo CD with Helm.
