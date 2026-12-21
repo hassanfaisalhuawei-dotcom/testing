@@ -1,0 +1,74 @@
+Step 1: Secure kubeconfig setup
+
+1. Check iCloud. Go to System Settings → [your name] → iCloud → iCloud Drive → "Desktop & Documents Folders". Whether it's on or off, we use Access.nosync, so iCloud will never sync the credentials.
+
+2. Create the folder (rename it if Access already exists):
+
+bash
+cd ~
+BASE="$HOME/Documents/Hala Payments/CCE"
+[ -d "$BASE/Access" ] && mv "$BASE/Access" "$BASE/Access.nosync"
+mkdir -p "$BASE/Access.nosync"
+chmod 700 "$BASE/Access.nosync"
+
+3. Download a fresh kubeconfig for the new cluster. Go to the CCE console → cluster → Overview → Connection Information → kubectl → Configure → validity 30–90 days → Download. Then:
+
+bash
+K="$BASE/Access.nosync/prod-app1.yaml"
+mv ~/Downloads/kubeconfig.yaml "$K"      # adjust the name if the file is named differently
+chmod 600 "$K"
+
+4. Name the context clearly:
+
+bash
+kubectl --kubeconfig "$K" config get-contexts
+Using VPN:
+bash
+kubectl --kubeconfig "$K" config rename-context internal hala-prod-app1
+kubectl --kubeconfig "$K" config delete-context external
+Using the EIP for now:
+bash
+kubectl --kubeconfig "$K" config rename-context external hala-prod-app1
+kubectl --kubeconfig "$K" config delete-context internal
+
+5. Add the safe switch functions to ~/.zshrc. Open it with code ~/.zshrc and paste this at the end:
+
+bash
+# ---- Hala Payments: Kubernetes access ----
+export HALA_KUBE_DIR="$HOME/Documents/Hala Payments/CCE/Access.nosync"
+
+prod-app1() {
+  export KUBECONFIG="$HALA_KUBE_DIR/prod-app1.yaml"
+  kubectl config use-context hala-prod-app1 >/dev/null
+  echo "⚠️  Connected to PROD: hala-prod-app1"
+}
+
+kube-off() { unset KUBECONFIG; echo "✅ No cluster selected"; }
+
+kube_prompt() {
+  [[ -n "$KUBECONFIG" ]] && echo "%F{red}⎈ $(kubectl config current-context 2>/dev/null)%f"
+}
+setopt PROMPT_SUBST
+RPROMPT='$(kube_prompt)'
+
+Save, then run:
+
+bash
+source ~/.zshrc
+
+6. Test (with the VPN connected, or the EIP rule allowing your IP):
+
+bash
+prod-app1
+kubectl get nodes -L role,topology.kubernetes.io/zone
+kubectl describe nodes -l role=argocd | grep -i taints
+kube-off
+
+Expected:
+
+A red ⎈ hala-prod-app1 appears on the right of the prompt.
+All nodes are Ready, with 2 nodes showing role=argocd in two zones.
+The taint is dedicated=argocd:NoSchedule.
+After kube-off, the red marker disappears.
+
+Reply yes when this works, or paste any error. Step 2 is the Argo CD values file in a proper project folder.
