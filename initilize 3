@@ -1,0 +1,42 @@
+Step 3: Project folder structure
+
+We separate secrets (kubeconfigs) from config (Argo CD values). Config can go into Git later; secrets never do.
+
+~/Documents/Hala Payments/CCE/
+├── Access.nosync/            🔒 kubeconfigs only (700/600, never synced, never in Git)
+│   └── prod-app1.yaml        (added in Step 4)
+└── argocd/                   📄 Argo CD install config (will move to a GitLab repo later)
+    ├── README.md             versions + install log
+    ├── values-common.yaml    shared by all 4 clusters
+    └── prod-app1/
+        └── values.yaml       app1-specific overrides
+
+Create it:
+
+bash
+BASE="$HOME/Documents/Hala Payments/CCE"
+
+mkdir -p "$BASE/Access.nosync"
+chmod 700 "$BASE/Access.nosync"
+
+mkdir -p "$BASE/argocd/prod-app1"
+touch "$BASE/argocd/README.md" \
+      "$BASE/argocd/values-common.yaml" \
+      "$BASE/argocd/prod-app1/values.yaml"
+
+Open it in VS Code so you can see and edit everything in one place:
+
+bash
+code "$BASE"
+
+Check:
+
+bash
+ls -la "$BASE"
+ls -la "$BASE/Access.nosync" "$BASE/argocd" "$BASE/argocd/prod-app1"
+
+Expected: Access.nosync shows drwx------ (only you), and the argocd folder holds the three files.
+
+Why two values files: values-common.yaml holds what's identical on all 4 clusters (node pool selector, tolerations, replicas, resources, anti-affinity). Each prod-appX/values.yaml holds only what differs (e.g. the cluster's domain or SSO settings later). When you install on app2–app4, you copy one small folder instead of duplicating everything.
+
+Reply yes when the folders exist. Step 4 is adding the fresh kubeconfig securely.
