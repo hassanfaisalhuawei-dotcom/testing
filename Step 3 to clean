@@ -1,0 +1,8 @@
+ls -la ~/.kube/ 2>/dev/null
+ls ~/.config/argocd 2>/dev/null
+echo "KUBECONFIG=$KUBECONFIG"
+kubectl config get-contexts
+
+Expected: ~/.kube is empty or missing, no argocd config, KUBECONFIG= is empty, and get-contexts shows nothing. Then the laptop is clean, and we start fresh with the Access.nosync setup.
+
+Paste the Part 1 output here if anything looks unfamiliar before you delete it. Otherwise reply yes once Part 2 and the check are done.
