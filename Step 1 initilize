@@ -1,52 +1,48 @@
-Step 1: Secure kubeconfig setup
+Step 1: Clean slate
 
-1. Check iCloud. Go to System Settings → [your name] → iCloud → iCloud Drive → "Desktop & Documents Folders". Whether it's on or off, we use Access.nosync, so iCloud will never sync the credentials.
+Run this in the terminal from your home folder (cd ~).
 
-2. Create the folder (rename it if Access already exists):
+1. Back up your shell config:
 
 bash
 cd ~
-BASE="$HOME/Documents/Hala Payments/CCE"
-[ -d "$BASE/Access" ] && mv "$BASE/Access" "$BASE/Access.nosync"
-mkdir -p "$BASE/Access.nosync"
-chmod 700 "$BASE/Access.nosync"
+cp ~/.zshrc ~/.zshrc.backup-$(date +%Y%m%d)
 
-3. Download a fresh kubeconfig for the new cluster. Go to the CCE console → cluster → Overview → Connection Information → kubectl → Configure → validity 30–90 days → Download. Then:
+2. Remove the old Hala block and PATH line from ~/.zshrc:
 
 bash
-K="$BASE/Access.nosync/prod-app1.yaml"
-mv ~/Downloads/kubeconfig.yaml "$K"      # adjust the name if the file is named differently
-chmod 600 "$K"
+code ~/.zshrc
 
-Sure. Move into the folder first:
+Delete these parts, then save:
 
-bash
-cd "$HOME/Documents/Hala Payments/CCE/Access.nosync"
-ls -la
+The line export PATH="$HOME/bin:$PATH"
+Everything from # ---- Hala Payments: Kubernetes access ---- to RPROMPT='$(kube_prompt)'
 
-You should see prod-app1.yaml with -rw------- permissions.
+Leave anything else in the file that isn't ours.
 
-From here, the file is just prod-app1.yaml:
-
-Step 4: Name the context
+3. Remove the old tools and configs:
 
 bash
-kubectl --kubeconfig prod-app1.yaml config get-contexts
-VPN:
-bash
-kubectl --kubeconfig prod-app1.yaml config rename-context internal hala-prod-app1
-kubectl --kubeconfig prod-app1.yaml config delete-context external
-EIP for now:
-bash
-kubectl --kubeconfig prod-app1.yaml config rename-context external hala-prod-app1
-kubectl --kubeconfig prod-app1.yaml config delete-context internal
+rm -f ~/bin/kubectl ~/bin/helm ~/bin/argocd
+rm -rf ~/.kube ~/.config/argocd ~/.cache/helm ~/.config/helm ~/Library/Preferences/helm ~/Library/Caches/helm
+rm -rf ~/argocd-setup
+pkill -f "kubectl port-forward" 2>/dev/null
 
-Quick check before the .zshrc step:
+4. Remove the old kubeconfig (you'll download a fresh one in Step 4):
 
 bash
-kubectl --kubeconfig prod-app1.yaml config get-contexts
-kubectl --kubeconfig prod-app1.yaml get nodes -L role,topology.kubernetes.io/zone
+rm -f "$HOME/Documents/Hala Payments/CCE/Access.nosync/prod-app1.yaml"
+rm -f ~/Downloads/*kubeconfig*
 
-You should see one context, hala-prod-app1, and your nodes Ready.
+5. Open a new terminal tab, then check that everything is gone:
 
-Then do Step 5 (add the functions to ~/.zshrc and source ~/.zshrc). It works the same from inside this folder. After that, prod-app1 connects you from anywhere.
+bash
+which kubectl helm argocd
+echo "KUBECONFIG=$KUBECONFIG"
+ls ~/.kube 2>/dev/null || echo "~/.kube: clean"
+
+Expected: kubectl not found, helm not found, argocd not found, an empty KUBECONFIG=, and ~/.kube: clean.
+
+If which kubectl still finds something (e.g. /usr/local/bin/kubectl from an earlier install by IT), tell me. We'll leave it alone and make sure our ~/bin version comes first.
+
+Reply yes when the check comes back clean, and we'll do Step 2: the tools.
