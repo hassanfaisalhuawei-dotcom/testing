@@ -1,7 +1,5 @@
-# 1. Remove every copy of the block
-awk '/# ---- Hala Payments: Kubernetes access ----/{skip=1} !skip{print} /RPROMPT=.\$\(kube_prompt\)./{skip=0}' ~/.zshrc.bak-dup > ~/.zshrc
-
-# 2. Add it back exactly once
+cp ~/.zshrc ~/.zshrc.bak-dup && \
+awk '/# ---- Hala Payments: Kubernetes access ----/{skip=1} !skip{print} /RPROMPT=.\$\(kube_prompt\)./{skip=0}' ~/.zshrc.bak-dup > ~/.zshrc && \
 cat >> ~/.zshrc <<'EOF'
 
 # ---- Hala Payments: Kubernetes access ----
