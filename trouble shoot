@@ -50,3 +50,17 @@ Still times out on hotspot → it's the cluster side. Then check the EIP binding
 Also, avoid pasting the API server's public IP in shared places. With the EIP on, it's a reachable prod endpoint, and that's one more reason to switch to the VPN and unbind the EIP once things are working.
 
 Paste the output of steps 1 and 2 if it's still unclear.
+
+
+
+# 1. Proxy settings
+env | grep -i proxy
+
+# 2. Where the TLS handshake stops
+curl -vk --max-time 20 https://<EIP>:5443/version 2>&1 | tail -15
+
+# 3. Raw TLS test, bypassing kubectl and curl
+openssl s_client -connect <EIP>:5443 -brief </dev/null 2>&1 | head -10
+
+# 4. Your current public IP (must match the security group rule)
+curl -s ifconfig.me; echo
