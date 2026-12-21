@@ -14,3 +14,39 @@ Note the server: address. Private IP (10.x / 172.x / 192.168.x) means you need t
 
 bash
 nc -vz <server-IP> 5443
+
+
+
+Your laptop looks like a corporate machine (HQ-TECH-…). Office networks often run a proxy or firewall that blocks or inspects TLS on non-standard ports like 5443. Let's check in this order:
+
+1. Is a proxy set in your terminal?
+
+bash
+env | grep -i proxy
+
+If you see HTTPS_PROXY, HTTP_PROXY or ALL_PROXY, kubectl is sending the connection through the corporate proxy, which may not allow it. Test without it, for this terminal only:
+
+bash
+unset HTTPS_PROXY HTTP_PROXY ALL_PROXY https_proxy http_proxy all_proxy
+kubectl --kubeconfig prod-app1.yaml get ns
+
+2. See where the handshake stalls:
+
+bash
+curl -vk --max-time 20 https://80.238.203.213:5443/version
+It stops after Connected to… with no TLS handshake lines → a firewall or proxy is blocking TLS on 5443.
+It returns JSON or 401 Unauthorized → the path works, so the problem is the proxy setting from step 1.
+
+3. Rule out the office network. Connect the laptop to your phone hotspot, then:
+
+bash
+curl -s ifconfig.me; echo          # your new public IP
+
+Add that IP as a /32 source for TCP 5443 in the cluster's -cce-control- security group, then run kubectl --kubeconfig prod-app1.yaml get ns.
+
+Works on hotspot → your office network is blocking it. Either ask IT to allow outbound TCP 5443 to this EIP, or use the VPN route, which is what we planned for prod anyway.
+Still times out on hotspot → it's the cluster side. Then check the EIP binding and bandwidth (Overview → Connection Information) and tell me.
+
+Also, avoid pasting the API server's public IP in shared places. With the EIP on, it's a reachable prod endpoint, and that's one more reason to switch to the VPN and unbind the EIP once things are working.
+
+Paste the output of steps 1 and 2 if it's still unclear.
