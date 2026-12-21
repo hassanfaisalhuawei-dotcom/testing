@@ -1,0 +1,30 @@
+Step 1: Add 2 app nodes
+
+1a. Scale np-app (CCE console):
+Nodes → Node Pools → np-app → Scale → AZ1: 1, AZ2: 1 → OK.
+
+Before confirming, check that np-app has no taint, and has the label role=app.
+
+1b. Wait until they're Ready (5–10 minutes):
+
+bash
+prod-app1
+kubectl get nodes -L role,topology.kubernetes.io/zone -w
+
+Press Ctrl+C when you see 4 nodes Ready: 2 with role=argocd and 2 with role=app.
+
+1c. Check the system add-ons moved onto the app nodes:
+
+bash
+kubectl get pods -n kube-system -o wide
+
+✅ CoreDNS and the others are Running.
+
+1d. Show the taints on all 4 nodes (for Step 2):
+
+bash
+kubectl get nodes -L role -o custom-columns=NAME:.metadata.name,ROLE:.metadata.labels.role,TAINTS:.spec.taints
+
+Paste the 1d output. The app nodes should show <none>, and the Argo CD nodes should show exactly one taint, dedicated=argocd:NoSchedule.
+
+The 6 Argo CD pods will still be Pending after this: they can only go to the Argo CD nodes (because of the nodeSelector), and something in the taint or toleration doesn't match there. Step 2 fixes that, based on the 1d output.
