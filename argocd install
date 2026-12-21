@@ -1,0 +1,128 @@
+Step 1: Connect and check the Argo CD nodes
+bash
+cd "$HOME/Documents/Hala Payments/CCE/argocd"
+prod-app1
+kubectl get nodes -l role=argocd -L topology.kubernetes.io/zone
+kubectl describe nodes -l role=argocd | grep -E "^Name:|Taints:"
+
+✅ 2 nodes Ready (AZ1 + AZ2), and both show Taints: dedicated=argocd:NoSchedule.
+
+Step 2: Add the Helm repo and pick the version
+bash
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update
+helm search repo argo/argo-cd --versions | head -5
+
+Copy the top CHART VERSION and save it in a variable (replace X.Y.Z with it):
+
+bash
+ARGO_CHART=X.Y.Z
+Step 3: Create the values files
+
+values-common.yaml (pins Argo CD to the np-argocd nodes):
+
+bash
+cat > values-common.yaml <<'EOF'
+global:
+  nodeSelector:
+    role: argocd
+  tolerations:
+    - key: dedicated
+      operator: Equal
+      value: argocd
+      effect: NoSchedule
+  affinity:
+    podAntiAffinity: hard
+
+controller:
+  replicas: 1
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits:   { memory: 2Gi }
+
+server:
+  replicas: 2
+  service:
+    type: ClusterIP
+  resources:
+    requests: { cpu: 200m, memory: 256Mi }
+    limits:   { memory: 1Gi }
+
+repoServer:
+  replicas: 2
+  resources:
+    requests: { cpu: 200m, memory: 256Mi }
+    limits:   { memory: 1Gi }
+
+applicationSet:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits:   { memory: 512Mi }
+
+redis:
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits:   { memory: 512Mi }
+
+redis-ha:
+  enabled: false
+
+notifications:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits:   { memory: 256Mi }
+
+dex:
+  enabled: false
+EOF
+
+prod-app1/values.yaml (settings for this cluster only):
+
+bash
+mkdir -p prod-app1
+cat > prod-app1/values.yaml <<'EOF'
+global:
+  additionalLabels:
+    cluster: prod-app1
+    environment: prod
+EOF
+Step 4: Dry run (changes nothing on the cluster)
+bash
+helm template argocd argo/argo-cd -n argocd --version $ARGO_CHART \
+  -f values-common.yaml -f prod-app1/values.yaml > /tmp/argocd-render.yaml \
+  && echo "✅ render OK"
+grep -c "role: argocd" /tmp/argocd-render.yaml
+
+✅ render OK, and a count above 0.
+
+Step 5: Install
+bash
+helm upgrade --install argocd argo/argo-cd \
+  -n argocd --create-namespace \
+  --version $ARGO_CHART \
+  -f values-common.yaml -f prod-app1/values.yaml
+Step 6: Watch the pods start
+bash
+kubectl get pods -n argocd -w
+
+Press Ctrl+C when everything shows Running and 1/1 (1–3 minutes).
+
+Step 7: Verify they run on the Argo CD nodes
+bash
+kubectl get pods -n argocd -o wide
+
+✅ Every pod's NODE is one of your 2 Argo CD nodes, and argocd-server, argocd-repo-server and argocd-applicationset-controller each have one pod per node.
+
+If a pod is Pending:
+
+bash
+kubectl describe pod <pod-name> -n argocd | tail -15
+untolerated taint or node selector → the node label or taint doesn't match
+anti-affinity → only 1 Argo CD node is Ready
+ImagePullBackOff → no internet from the nodes. Check the NAT/SNAT.
+Step 8: Record it
+bash
+echo "- $(date +%F) prod-app1: installed argo-cd chart $ARGO_CHART" >> README.md
+
+When Step 7 looks good, reply yes. The next step is logging in (port-forward, admin password), then securing the admin account.
