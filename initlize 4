@@ -1,0 +1,102 @@
+Step 4: Secure the kubeconfig
+
+4.1 Move and rename it, then lock it:
+
+bash
+BASE="$HOME/Documents/Hala Payments/CCE"
+mv ~/Downloads/prod-app.yaml "$BASE/Access.nosync/prod-app1.yaml"
+chmod 600 "$BASE/Access.nosync/prod-app1.yaml"
+cd "$BASE/Access.nosync"
+ls -la
+
+Expected: -rw------- … prod-app1.yaml
+
+4.2 See which contexts are inside:
+
+bash
+kubectl --kubeconfig prod-app1.yaml config get-contexts
+kubectl --kubeconfig prod-app1.yaml config view | grep server
+
+4.3 Rename the one you use and delete the other. You're using the EIP for now (external):
+
+bash
+kubectl --kubeconfig prod-app1.yaml config rename-context external hala-prod-app1
+kubectl --kubeconfig prod-app1.yaml config delete-context internal
+kubectl --kubeconfig prod-app1.yaml config use-context hala-prod-app1
+kubectl --kubeconfig prod-app1.yaml config get-contexts
+
+Expected: one context, hala-prod-app1, marked with *.
+(For VPN later: rename internal instead and delete external.)
+
+Step 5: Shell setup
+
+5.1 Add the functions to ~/.zshrc. Paste the whole block:
+
+bash
+cat >> ~/.zshrc <<'EOF'
+
+# ---- Hala Payments: Kubernetes access ----
+export HALA_KUBE_DIR="$HOME/Documents/Hala Payments/CCE/Access.nosync"
+
+prod-app1() {
+  export KUBECONFIG="$HALA_KUBE_DIR/prod-app1.yaml"
+  kubectl config use-context hala-prod-app1 >/dev/null
+  echo "⚠️  Connected to PROD: hala-prod-app1"
+}
+
+kube-off() { unset KUBECONFIG; echo "✅ No cluster selected"; }
+
+kube_prompt() {
+  [[ -n "$KUBECONFIG" ]] && echo "%F{red}⎈ $(kubectl config current-context 2>/dev/null)%f"
+}
+setopt PROMPT_SUBST
+RPROMPT='$(kube_prompt)'
+EOF
+
+5.2 Reload and check:
+
+bash
+source ~/.zshrc
+grep -c "Hala Payments: Kubernetes access" ~/.zshrc
+
+Expected: 1. If it shows 2 or more, the block was added twice. Open code ~/.zshrc and delete the duplicate.
+
+Step 6: Test
+
+6.1 Connect this terminal:
+
+bash
+prod-app1
+kubectl config current-context
+
+Expected: ⚠️ Connected to PROD: hala-prod-app1, a red ⎈ hala-prod-app1 on the right of the prompt, and hala-prod-app1 printed.
+
+6.2 Make sure your current public IP is allowed:
+
+bash
+curl -s ifconfig.me; echo
+
+That IP must be in the -cce-control- security group as TCP 5443, /32.
+
+6.3 Test the connection:
+
+bash
+kubectl get ns
+kubectl get nodes -L role,topology.kubernetes.io/zone
+
+6.4 Disconnect when done:
+
+bash
+kube-off
+If 6.3 still gives the TLS handshake timeout
+
+Then the laptop setup is fully correct, and the blocker is the network or security agent on this laptop. Run this quick check and paste the result:
+
+bash
+nc -vz -G 5 <EIP> 5999
+env | grep -i proxy
+scutil --proxy | grep -E "Enable|Proxy|PAC"
+
+If nc on port 5999 says "succeeded", something on the laptop is intercepting connections. Then we either get IT to exempt it, or do the Argo CD install from a jump ECS inside the VPC.
+
+Reply with the output of 6.3.
