@@ -1,0 +1,30 @@
+Yes. The folder doesn't matter for these commands, because they only talk to the cluster. What matters is that this terminal tab is connected:
+
+bash
+prod-app1                     # the red ⎈ hala-prod-app1 must show
+
+Then run them. Two things to know before you do:
+
+1. If the old initial secret still exists, delete it first. That way you're sure to read a freshly generated password, not the old one:
+
+bash
+kubectl delete secret argocd-initial-admin-secret -n argocd --ignore-not-found
+
+2. The port-forward in your other tab will break when argocd-server restarts. After the rollout finishes, go to that tab, press Ctrl+C, and start it again:
+
+bash
+kubectl port-forward svc/argocd-server -n argocd 8080:443
+
+The full order:
+
+bash
+prod-app1
+kubectl delete secret argocd-initial-admin-secret -n argocd --ignore-not-found
+kubectl -n argocd patch secret argocd-secret --type json \
+  -p '[{"op":"remove","path":"/data/admin.password"},{"op":"remove","path":"/data/admin.passwordMtime"}]'
+kubectl -n argocd rollout restart deploy argocd-server
+kubectl -n argocd rollout status deploy argocd-server
+sleep 10
+kubectl get secret argocd-initial-admin-secret -n argocd -o jsonpath="{.data.password}" | base64 -d; echo
+
+If the last command says NotFound, wait 10–20 seconds and run it again; the server creates the secret shortly after it starts. Then log in, change the password, store it in your vault, and delete the initial secret.
