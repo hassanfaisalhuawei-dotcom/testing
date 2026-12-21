@@ -1,0 +1,18 @@
+# 1. Any port-forward still running?
+ps aux | grep "[k]ubectl port-forward"
+
+# 2. Old kubeconfig and kubectl cache
+ls -la ~/.kube/
+
+# 3. Old kubeconfig files left in Downloads
+ls -la ~/Downloads/ | grep -i kubeconfig
+
+# 4. argocd CLI login (saved server and token)
+ls -la ~/.config/argocd/ 2>/dev/null
+
+# 5. Old working folder with the values file
+ls -la ~/argocd-setup/ 2>/dev/null
+
+# 6. KUBECONFIG set in your shell?
+echo "KUBECONFIG=$KUBECONFIG"
+grep -n -i "kube" ~/.zshrc
