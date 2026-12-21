@@ -1,0 +1,16 @@
+That error means kubectl can't reach the cluster's API server. It's a network or connection problem, not a problem with the command. Let's find which part is failing.
+
+1. Check which context is active and which address it points to:
+
+bash
+kubectl --kubeconfig prod-app1.yaml config get-contexts
+kubectl --kubeconfig prod-app1.yaml config view --minify | grep server
+If there's no * next to hala-prod-app1, set it:
+bash
+kubectl --kubeconfig prod-app1.yaml config use-context hala-prod-app1
+Note the server: address. Private IP (10.x / 172.x / 192.168.x) means you need the VPN. Public IP means it's the EIP.
+
+2. Test the network path to that address:
+
+bash
+nc -vz <server-IP> 5443
