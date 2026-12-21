@@ -13,16 +13,23 @@ We separate secrets (kubeconfigs) from config (Argo CD values). Config can go in
 
 Create it:
 
-bash
 BASE="$HOME/Documents/Hala Payments/CCE"
 
+# If an old "Access" folder exists, rename it to Access.nosync (keeps its contents)
+[ -d "$BASE/Access" ] && [ ! -d "$BASE/Access.nosync" ] && mv "$BASE/Access" "$BASE/Access.nosync"
+
+# Credentials folder: create and lock it
 mkdir -p "$BASE/Access.nosync"
 chmod 700 "$BASE/Access.nosync"
 
+# Argo CD config folder and empty files
 mkdir -p "$BASE/argocd/prod-app1"
 touch "$BASE/argocd/README.md" \
       "$BASE/argocd/values-common.yaml" \
       "$BASE/argocd/prod-app1/values.yaml"
+
+# Show the result
+ls -la "$BASE"
 
 Open it in VS Code so you can see and edit everything in one place:
 
