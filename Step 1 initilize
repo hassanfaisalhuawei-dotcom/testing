@@ -46,3 +46,33 @@ Expected: kubectl not found, helm not found, argocd not found, an empty KUBECONF
 If which kubectl still finds something (e.g. /usr/local/bin/kubectl from an earlier install by IT), tell me. We'll leave it alone and make sure our ~/bin version comes first.
 
 Reply yes when the check comes back clean, and we'll do Step 2: the tools.
+
+
+
+
+
+cd ~
+echo "---- Tools ----"
+for t in kubectl helm argocd; do
+  if command -v $t >/dev/null; then echo "❌ $t still found at: $(command -v $t)"; else echo "✅ $t removed"; fi
+done
+
+echo "---- Environment ----"
+[ -z "$KUBECONFIG" ] && echo "✅ KUBECONFIG not set" || echo "❌ KUBECONFIG=$KUBECONFIG"
+
+echo "---- Config folders ----"
+for d in ~/.kube ~/.config/argocd ~/.config/helm ~/.cache/helm ~/Library/Preferences/helm ~/Library/Caches/helm ~/argocd-setup; do
+  [ -e "$d" ] && echo "❌ still exists: $d" || echo "✅ gone: $d"
+done
+
+echo "---- Kubeconfig files ----"
+ls "$HOME/Documents/Hala Payments/CCE/Access.nosync/" 2>/dev/null | grep -q . \
+  && echo "❌ files still in Access.nosync: $(ls "$HOME/Documents/Hala Payments/CCE/Access.nosync/")" \
+  || echo "✅ Access.nosync empty"
+ls ~/Downloads 2>/dev/null | grep -i kubeconfig && echo "❌ kubeconfig in Downloads" || echo "✅ no kubeconfig in Downloads"
+
+echo "---- .zshrc ----"
+grep -n -E "Hala Payments|prod-app1|kube_prompt|HOME/bin" ~/.zshrc && echo "❌ old lines above still in .zshrc" || echo "✅ .zshrc clean"
+
+echo "---- Running processes ----"
+pgrep -fl "kubectl port-forward" && echo "❌ port-forward still running" || echo "✅ no port-forward running"
