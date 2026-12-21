@@ -1,0 +1,58 @@
+All pods running means Argo CD is up. Two quick checks, then you log in.
+
+Verify placement
+bash
+kubectl get pods -n argocd -o wide
+kubectl get nodes -l role=argocd
+
+✅ Every Argo CD pod is on one of the 2 role=argocd nodes, and argocd-server, argocd-repo-server and argocd-applicationset-controller each have one pod per node (AZ1 and AZ2).
+
+Record it:
+
+bash
+cd "$HOME/Documents/Hala Payments/CCE/argocd"
+echo "- $(date +%F) prod-app1: installed argo-cd chart $ARGO_CHART, all pods Running on np-argocd" >> README.md
+Step 3: Log in to Argo CD
+
+3a. Open a tunnel. In a second terminal tab:
+
+bash
+prod-app1
+kubectl port-forward svc/argocd-server -n argocd 8080:443
+
+Leave it running.
+
+3b. Get the initial admin password (first tab):
+
+bash
+kubectl get secret argocd-initial-admin-secret -n argocd \
+  -o jsonpath="{.data.password}" | base64 -d; echo
+
+3c. Open the UI. Browse to https://localhost:8080 → accept the certificate warning → log in as user admin with that password.
+
+3d. Install the argocd CLI, matched to the server version:
+
+bash
+ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && ARCH=amd64
+ARGO_VER=$(kubectl get deploy argocd-server -n argocd -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*://')
+echo "Server version: $ARGO_VER"
+curl -Lo ~/bin/argocd "https://github.com/argoproj/argo-cd/releases/download/${ARGO_VER}/argocd-darwin-${ARCH}"
+chmod +x ~/bin/argocd
+argocd version --client
+
+3e. Log in from the CLI and change the admin password:
+
+bash
+argocd login localhost:8080 --username admin --password '<initial-password>' --insecure
+argocd account update-password
+
+Save the new password in your company password vault.
+
+3f. Delete the initial password secret:
+
+bash
+kubectl delete secret argocd-initial-admin-secret -n argocd
+
+⚠️ Don't forget: after this session, remove the 0.0.0.0/0 TCP 5443 rule from the -cce-control- security group, and unbind the API server EIP (or move to the VPN path).
+
+Reply yes when you're logged in with the new password. The next steps are connecting your GitLab repo, then setting up personal accounts (SSO/RBAC) instead of the shared admin.
