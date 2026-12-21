@@ -6,3 +6,28 @@ kubectl config get-contexts
 Expected: ~/.kube is empty or missing, no argocd config, KUBECONFIG= is empty, and get-contexts shows nothing. Then the laptop is clean, and we start fresh with the Access.nosync setup.
 
 Paste the Part 1 output here if anything looks unfamiliar before you delete it. Otherwise reply yes once Part 2 and the check are done.
+
+
+~/.kube is empty, so that part is clean.
+
+Two small things from your output:
+
+1. Your terminal is still inside argocd-setup (see the prompt). If you deleted that folder, the shell is sitting in a directory that no longer exists. Move out:
+
+bash
+cd ~
+
+2. Tighten ~/.kube permissions. It's currently drwxr-xr-x, which means other users on the Mac can list it:
+
+bash
+chmod 700 ~/.kube
+
+Then run the rest of the check:
+
+bash
+ls ~/.config/argocd 2>/dev/null || echo "argocd config: clean"
+echo "KUBECONFIG=$KUBECONFIG"
+kubectl config get-contexts
+ls ~/argocd-setup 2>/dev/null || echo "argocd-setup: removed"
+
+Expected: argocd config: clean, an empty KUBECONFIG=, no contexts listed, and argocd-setup: removed.
