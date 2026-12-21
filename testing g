@@ -1,0 +1,9 @@
+BASE="$HOME/Documents/Hala Payments/CCE"
+cd "$BASE/Access.nosync"
+rm -f prod-app1.yaml
+mv ~/Downloads/<downloaded-name>.yaml prod-app1.yaml
+chmod 600 prod-app1.yaml
+kubectl --kubeconfig prod-app1.yaml config get-contexts
+kubectl --kubeconfig prod-app1.yaml config rename-context <external-context-name> hala-prod-app1
+kubectl --kubeconfig prod-app1.yaml config delete-context <internal-context-name>
+kubectl --kubeconfig prod-app1.yaml config use-context hala-prod-app1
