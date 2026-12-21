@@ -1,15 +1,7 @@
-That means the functions aren't in your ~/.zshrc yet, or the file wasn't reloaded. Let's fix that.
+# 1. Remove every copy of the block
+awk '/# ---- Hala Payments: Kubernetes access ----/{skip=1} !skip{print} /RPROMPT=.\$\(kube_prompt\)./{skip=0}' ~/.zshrc.bak-dup > ~/.zshrc
 
-1. Check whether they're there:
-
-bash
-grep -n "prod-app1" ~/.zshrc
-
-If it prints nothing, they were never added.
-
-2. Add them in one go (no editor needed). Copy this whole block into the terminal:
-
-bash
+# 2. Add it back exactly once
 cat >> ~/.zshrc <<'EOF'
 
 # ---- Hala Payments: Kubernetes access ----
@@ -29,28 +21,3 @@ kube_prompt() {
 setopt PROMPT_SUBST
 RPROMPT='$(kube_prompt)'
 EOF
-
-3. Reload:
-
-bash
-source ~/.zshrc
-
-4. Check the context name inside the file:
-
-bash
-kubectl --kubeconfig "$HALA_KUBE_DIR/prod-app1.yaml" config get-contexts
-If it shows hala-prod-app1, you're good.
-If it still shows internal / external, rename the one you use (external for EIP, internal for VPN):
-bash
-kubectl --kubeconfig "$HALA_KUBE_DIR/prod-app1.yaml" config rename-context external hala-prod-app1
-
-5. Test:
-
-bash
-prod-app1
-kubectl config current-context      # → hala-prod-app1
-kubectl get ns
-
-If get ns still gives the TLS timeout, the config part is now correct, and we continue with the hotspot test for the network issue.
-
-How is Claude doing this session?
