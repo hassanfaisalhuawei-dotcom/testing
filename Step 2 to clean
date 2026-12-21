@@ -1,0 +1,19 @@
+# 1. Stop any old port-forward
+pkill -f "kubectl port-forward"
+
+# 2. Remove the old kubeconfig and cached cluster data
+rm -f ~/.kube/config ~/.kube/config.old-backup
+rm -rf ~/.kube/cache ~/.kube/http-cache
+
+# 3. Remove old kubeconfig downloads
+rm -i ~/Downloads/*kubeconfig*        # -i asks before each file
+
+# 4. Log out the argocd CLI and remove its saved config
+argocd logout localhost:8080 2>/dev/null
+rm -rf ~/.config/argocd
+
+# 5. Remove the old working folder
+rm -rf ~/argocd-setup
+
+# 6. Clear KUBECONFIG in this terminal
+unset KUBECONFIG
