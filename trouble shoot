@@ -64,3 +64,9 @@ openssl s_client -connect <EIP>:5443 -brief </dev/null 2>&1 | head -10
 
 # 4. Your current public IP (must match the security group rule)
 curl -s ifconfig.me; echo
+
+
+cd "$HOME/Documents/Hala Payments/CCE/Access.nosync"
+source ~/.zshrc
+prod-app1
+kubectl config current-context
