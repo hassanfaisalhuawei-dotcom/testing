@@ -1,0 +1,51 @@
+Good, the nodes are right. Now we find out why 6 Argo CD pods don't tolerate that taint.
+
+Step 2: Check and fix the Argo CD tolerations
+
+2a. First, see the current state (some pods may have scheduled already):
+
+bash
+prod-app1
+kubectl get pods -n argocd -o wide
+
+If everything is Running on the Argo CD nodes, you're done: skip to the last check. Otherwise, continue.
+
+2b. Did Helm get your values?
+
+bash
+helm get values argocd -n argocd
+
+✅ Expected: it shows global: with nodeSelector: role: argocd and the tolerations block.
+❌ If it shows null or no tolerations, Helm was installed without the values files.
+
+2c. Check one Pending pod's tolerations:
+
+bash
+kubectl get pod <pending-pod-name> -n argocd -o jsonpath='{.spec.tolerations}'; echo
+
+✅ Expected: it contains "key":"dedicated", "value":"argocd", "effect":"NoSchedule".
+
+2d. Fix: re-apply the install with the values files. This is safe to run even if they were already applied:
+
+bash
+cd "$HOME/Documents/Hala Payments/CCE/argocd"
+cat values-common.yaml | head -12          # confirm the tolerations are in the file
+helm upgrade --install argocd argo/argo-cd \
+  -n argocd \
+  --version $ARGO_CHART \
+  -f values-common.yaml -f prod-app1/values.yaml
+
+If $ARGO_CHART is empty in this terminal, set it again first: ARGO_CHART=<your chart version>.
+
+2e. Watch:
+
+bash
+kubectl get pods -n argocd -o wide -w
+
+The new pods get the tolerations and schedule onto the Argo CD nodes. Press Ctrl+C when all are Running.
+
+If some are still Pending after 2d, paste:
+
+the output of 2b (helm get values)
+the output of 2c for one Pending pod
+the pod name, since it tells us which component (server, repo-server, applicationset…) is affected
