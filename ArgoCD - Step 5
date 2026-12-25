@@ -1,0 +1,48 @@
+Step 5: Log in and change the admin password
+
+Argo CD has no public address yet, so you'll open it through a private tunnel from your Mac.
+
+1. Open the tunnel
+
+Run this and leave the window open:
+
+bash
+export KUBECONFIG="$HOME/Hala Payments/CCE/Access/kubeconfig.yaml"
+kubectl port-forward svc/argocd-server -n argocd 8080:443
+
+2. Copy the first password
+
+In a second Terminal window:
+
+bash
+export KUBECONFIG="$HOME/Hala Payments/CCE/Access/kubeconfig.yaml"
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d | pbcopy
+
+It shows nothing, because the password goes straight to your clipboard.
+
+3. Log in
+
+Open https://localhost:8080.
+Your browser will show a certificate warning. That's expected here, because Argo CD is using its own temporary certificate, so continue past it.
+Log in with username admin and paste the password.
+
+You should see an empty Applications page.
+
+4. Change the password
+
+Go to User Info → Update Password.
+Set a strong, unique password of up to 32 characters, and save it in your company's password manager.
+Log out, then log in with the new password.
+
+5. Delete the first password
+
+Only do this after the new password works:
+
+bash
+kubectl -n argocd delete secret argocd-initial-admin-secret
+
+This is safe, because that secret only stored the first password.
+
+To close the tunnel, press Ctrl + C in the first window. If it says port 8080 is in use, use 8081:443 and open https://localhost:8081.
+
+Say ok when you're logged in with the new password (don't send it here). Step 6 is giving Argo CD a private ELB address with HTTPS.
