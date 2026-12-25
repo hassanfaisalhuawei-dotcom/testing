@@ -1,0 +1,51 @@
+Step 6: Create the private ELB
+
+1. Create it: in the console, go to Elastic Load Balance → Buy:
+
+Type: Dedicated
+VPC: the same one as your cluster
+AZs: AZ 1 and AZ 2
+Specification: Network (TCP/UDP), smallest or elastic
+Subnet: a private subnet
+EIP: none
+Name: elb-argocd-prod
+
+Don't add listeners. Copy the ELB ID and private IP.
+
+2. Edit the values file:
+
+bash
+cd "$HOME/Hala Payments/CCE/argocd"
+open -a "Visual Studio Code" values-prod.yaml
+
+Under server:, replace the service: block with this and save:
+
+yaml
+  service:
+    type: LoadBalancer
+    annotations:
+      kubernetes.io/elb.class: performance
+      kubernetes.io/elb.id: "<your-ELB-ID>"
+
+3. Apply it:
+
+bash
+export KUBECONFIG="$HOME/Hala Payments/CCE/Access/kubeconfig.yaml"
+helm upgrade argocd argo/argo-cd --version 10.20.14 \
+  -n argocd -f values-prod.yaml --wait --timeout 10m
+
+4. Check it:
+
+bash
+kubectl get svc argocd-server -n argocd
+
+EXTERNAL-IP should show the ELB's private IP. In the ELB console, the backends should be healthy.
+
+5. Test it with your VPN on:
+
+bash
+nc -vz -w 5 <ELB-private-IP> 443
+
+If it succeeds, open https://<ELB-private-IP>. A certificate warning is normal for now. If it times out, your VPN probably has no route to this VPC.
+
+Say ok when the backends are healthy and tell me if the nc test worked, and we'll add DNS and the certificate. Or say skip, and we'll go to step 7, connecting GitLab, which first needs the port 443 problem fixed.
