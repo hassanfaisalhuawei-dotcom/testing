@@ -1,3 +1,8 @@
+export KUBECONFIG="$HOME/Hala Payments/CCE/Access/kubeconfig.yaml"
+cd "$HOME/Hala Payments/CCE/argocd"
+grep -n -A 12 "^server:" values-prod.yaml
+
+
 Step 1: Clean slate
 
 Run this in the terminal from your home folder (cd ~).
