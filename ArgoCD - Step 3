@@ -1,0 +1,64 @@
+Step 3: Test the image and GitLab access
+
+1. Check DNS first
+
+bash
+kubectl get pods -n kube-system -o wide | grep -i coredns
+
+At least one should be Running. A second one may stay Pending until you add another app node, which is fine for now.
+
+2. Start a test pod on an operators node
+
+bash
+kubectl apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-test
+  namespace: default
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    workload: operators
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: operators
+      effect: NoSchedule
+  containers:
+    - name: test
+      image: quay.io/argoproj/argocd:v3.6.4
+      command: ["sleep", "3600"]
+EOF
+
+kubectl wait --for=condition=Ready pod/argocd-test --timeout=180s
+
+You should see condition met. If it times out, run this and send me the last lines:
+
+bash
+kubectl describe pod argocd-test | tail -15
+
+3. Test the connections
+
+Change the first line to your GitLab address, without https://:
+
+bash
+GITLAB_HOST=gitlab.company.com
+
+for h in quay.io ghcr.io ecr-public.aws.com "$GITLAB_HOST"; do
+  kubectl exec argocd-test -- timeout 5 bash -c "</dev/tcp/$h/443" && echo "$h OK" || echo "$h FAILED"
+done
+
+kubectl exec argocd-test -- env GIT_TERMINAL_PROMPT=0 git ls-remote "https://$GITLAB_HOST/test/test.git"
+
+You should see:
+
+OK on all four lines
+A username or authentication error from the last command, which is what we want: it means GitLab answered
+
+4. Delete the test pod
+
+bash
+kubectl delete pod argocd-test
+
+Say ok if it all passes, or paste the output. Step 4 is installing Argo CD with Helm on your 2 operators nodes.
