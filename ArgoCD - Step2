@@ -1,0 +1,50 @@
+Step 2: Connect to CCE through the EIP
+
+1. Bind the EIP
+
+In the CCE console, go to your cluster → Overview → Connection Info → EIP → Bind. Skip this if an EIP is already bound. Otherwise, wait until the cluster shows Running again, because binding triggers a kube-apiserver restart. support.huaweicloud.com
+
+2. Find your Mac's public IP
+
+bash
+curl -s https://ifconfig.me; echo
+
+Run it with your VPN on or off, whichever way you'll normally work.
+
+3. Restrict port 5443
+
+Copy the cluster ID, VPC CIDR and container CIDR from the cluster's Overview page. A CCE Turbo cluster may show pod subnets instead of a container CIDR.
+Go to VPC → Access Control → Security Groups, filter by Description, and paste the cluster ID.
+Open the group with -cce-control in its name and go to Inbound Rules.
+Add these rules:
+Protocol and port	Source	Purpose
+TCP 5443	<your-public-IP>/32	Your Mac
+TCP 5443	VPC CIDR	Nodes
+TCP 5443	Container CIDR or pod subnets	Pods
+Check that all three are saved, then delete only the TCP 5443 rule with source 0.0.0.0/0. Leave every other rule as it is.
+
+4. Download the kubeconfig
+
+In Connection Info, open the kubectl configuration, download the file and move it to your Access folder. If you downloaded one before binding the EIP, replace it. Choose the shortest validity period that works for you.
+
+5. Connect
+
+bash
+export KUBECONFIG="$HOME/Hala Payments/CCE/Access/<your-kubeconfig-file>"
+chmod 600 "$KUBECONFIG"
+kubectl config use-context externalTLSVerify
+kubectl cluster-info
+kubectl get nodes -L workload,topology.kubernetes.io/zone
+
+You should see:
+
+The control plane at https://<your-EIP>:5443
+Your 2 operators nodes, Ready, in two different zones
+
+If it fails:
+
+Timeout: your public IP doesn't match the 5443 rule.
+Certificate error: the kubeconfig is probably from before the EIP was bound, so download it again.
+localhost:8080 refused: the KUBECONFIG path is wrong.
+
+Say ok when you see your nodes, or paste the error (never the kubeconfig). Next is checking that the cluster can reach GitLab and pull the Argo CD images.
