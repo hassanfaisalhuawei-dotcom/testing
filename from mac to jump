@@ -3,3 +3,13 @@ scp -i "$HOME/Hala/Gitlab/jump-server.pem" "$HOME/Hala/Gitlab/gitlab-server.pem"
 chmod 400 ~/.ssh/gitlab-server.pem
 ls -l ~/.ssh/
 ssh -i ~/.ssh/gitlab-server.pem root@<gitlab-server-private-IP>
+
+
+cat >> ~/.ssh/config <<'EOF'
+Host gitlab
+  HostName <gitlab-server-private-IP>
+  User root
+  IdentityFile ~/.ssh/gitlab-server.pem
+  IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config
