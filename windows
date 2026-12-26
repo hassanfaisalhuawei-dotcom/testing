@@ -15,3 +15,6 @@ Copy-Item C:\tools\helm-tmp\windows-amd64\helm.exe C:\tools\helm.exe
 
 helm get values argocd -n argocd -o yaml | Set-Content -Encoding ascii C:\hala\argocd\values-prod.yaml
 Get-Content C:\hala\argocd\values-prod.yaml
+
+kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- getent hosts gitlab.hala.com
+kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- timeout 5 bash -c "</dev/tcp/<new-gitlab-private-IP>/443 && echo OPEN"
