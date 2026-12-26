@@ -1,0 +1,13 @@
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'
+New-Item -ItemType Directory -Force C:\tools, C:\hala\access, C:\hala\argocd | Out-Null
+
+Invoke-WebRequest -UseBasicParsing "https://dl.k8s.io/release/v1.37.2/bin/windows/amd64/kubectl.exe" -OutFile C:\tools\kubectl.exe
+
+$v = ((Invoke-RestMethod "https://get.helm.sh/helm4-latest-version") -split "`n")[0].Trim()
+Invoke-WebRequest -UseBasicParsing "https://get.helm.sh/helm-$v-windows-amd64.zip" -OutFile C:\tools\helm.zip
+Expand-Archive C:\tools\helm.zip C:\tools\helm-tmp -Force
+Copy-Item C:\tools\helm-tmp\windows-amd64\helm.exe C:\tools\helm.exe
+
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";C:\tools", "User")
+[Environment]::SetEnvironmentVariable("KUBECONFIG", "C:\hala\access\kubeconfig.yaml", "User")
