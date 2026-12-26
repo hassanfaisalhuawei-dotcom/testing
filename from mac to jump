@@ -1,0 +1,1 @@
+scp -i "$HOME/Hala/Gitlab/jump-server.pem" "$HOME/Hala/Gitlab/gitlab-server.pem" root@<jump-server-EIP>:/root/.ssh/gitlab-server.pem
