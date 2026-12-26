@@ -1,0 +1,2 @@
+chmod 400 "$HOME/Hala/Gitlab/jump-server.pem"
+ssh -i "$HOME/Hala/Gitlab/jump-server.pem" root@<jump-server-EIP>
