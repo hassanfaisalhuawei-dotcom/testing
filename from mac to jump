@@ -1,1 +1,5 @@
 scp -i "$HOME/Hala/Gitlab/jump-server.pem" "$HOME/Hala/Gitlab/gitlab-server.pem" root@<jump-server-EIP>:/root/.ssh/gitlab-server.pem
+
+chmod 400 ~/.ssh/gitlab-server.pem
+ls -l ~/.ssh/
+ssh -i ~/.ssh/gitlab-server.pem root@<gitlab-server-private-IP>
