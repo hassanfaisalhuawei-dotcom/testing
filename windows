@@ -11,3 +11,7 @@ Copy-Item C:\tools\helm-tmp\windows-amd64\helm.exe C:\tools\helm.exe
 
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";C:\tools", "User")
 [Environment]::SetEnvironmentVariable("KUBECONFIG", "C:\hala\access\kubeconfig.yaml", "User")
+
+
+helm get values argocd -n argocd -o yaml | Set-Content -Encoding ascii C:\hala\argocd\values-prod.yaml
+Get-Content C:\hala\argocd\values-prod.yaml
