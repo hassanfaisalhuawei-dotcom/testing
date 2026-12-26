@@ -21,3 +21,5 @@ kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- timeout 5 bas
 
 Test-NetConnection 10.3.1.96 -Port 443
 kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- env GIT_TERMINAL_PROMPT=0 timeout 15 git ls-remote https://gitlab.hala.com/test/test.git
+
+kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- timeout 5 bash -c "</dev/tcp/10.3.1.96/443 && echo OPEN"
