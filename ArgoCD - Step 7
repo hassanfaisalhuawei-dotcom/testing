@@ -1,0 +1,50 @@
+Step 7: Connect GitLab to Argo CD
+
+1. Check the connection first
+
+Last time, the cluster timed out on GitLab's port 443, so test it again:
+
+powershell
+kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- getent hosts gitlab.hala.com
+kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- env GIT_TERMINAL_PROMPT=0 timeout 15 git ls-remote https://gitlab.hala.com/test/test.git
+Result of the second command	Meaning
+Username or authentication error	GitLab answered. Continue to part 2
+Timeout, Failed to connect or exit code 124	Still blocked. Stop here and use the fix below
+Certificate error	GitLab uses a private CA. Send me the error
+
+If it's still blocked, look at the IP from the first command:
+
+Public IP: in OCI, allow TCP 443 from your NAT Gateway's EIP (/32) in GitLab's security list or NSG. The NAT needs an SNAT rule for the pod subnet.
+Private IP (10.x, 172.16–31.x, 192.168.x): you need a VPN or private connection between Huawei Cloud and OCI. Tell me and we'll plan it.
+
+2. Create a repository in GitLab
+
+Create a private project called gitops-prod and tick Initialize repository with a README. Argo CD will read your deployment files from here.
+
+3. Create a read-only token
+
+In that project, go to Settings → Repository → Deploy tokens → Add token:
+
+Name: argocd-prod-read
+Expiration date: set one, for example in 1 year, and add a reminder
+Scope: only read_repository
+
+Copy the username and token now, because GitLab shows the token only once. Save it in your password manager, and don't send it here.
+
+4. Add it to Argo CD
+
+On the jump server, open https://<ELB-private-IP> and log in.
+Go to Settings → Repositories → Connect Repo.
+Fill in:
+Field	Value
+Connection method	HTTP/HTTPS
+Type	git
+Project	default
+Repository URL	https://gitlab.hala.com/<group>/gitops-prod.git
+Username	The deploy token's username
+Password	The deploy token
+Click Connect.
+
+The connection status should be Successful.
+
+Start with part 1 and send me its output if it's blocked. Say ok when the status is Successful, and we'll go to step 8, deploying a test app from GitLab.
