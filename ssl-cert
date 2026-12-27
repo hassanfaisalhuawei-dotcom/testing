@@ -1,0 +1,61 @@
+OK, public IP with a whitelist. I'll keep the certificate at Argo CD, so your listeners stay as TCP. Follow this order, because the whitelist must work before the public IP is attached.
+
+1. Unbind the EIP for now, if it's already attached to this ELB.
+
+2. Find the IP you'll connect from. On your Mac, on the network you'll normally use:
+
+bash
+curl -4 -s https://ifconfig.me; echo
+
+A fixed office or VPN IP is best. A home IP can change, and then you'd lose access until you update the list.
+
+3. Create the whitelist. In Elastic Load Balance → IP Address Groups, create argocd-allowed with:
+
+that public IP, with /32
+the Windows jump server's private IP, with /32
+
+Copy the group's ID.
+
+4. Turn it on. On the Windows jump server, open C:\hala\argocd\values-prod.yaml and set the service: block under server: to:
+
+yaml
+  service:
+    type: LoadBalancer
+    annotations:
+      kubernetes.io/elb.class: performance
+      kubernetes.io/elb.id: "<your-ELB-ID>"
+      kubernetes.io/elb.acl-id: "<IP-address-group-ID>"
+      kubernetes.io/elb.acl-status: "on"
+      kubernetes.io/elb.acl-type: "white"
+
+Then in PowerShell:
+
+powershell
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update
+helm upgrade argocd argo/argo-cd --version 10.20.14 -n argocd -f C:\hala\argocd\values-prod.yaml --wait --timeout 10m
+
+5. Check it in the ELB console. Listeners 80 and 443 must both show Whitelist with argocd-allowed. Don't continue until both do.
+
+6. Attach the EIP to the ELB, and check that your Hostinger A record points to it:
+
+bash
+dig +short <your-domain> @8.8.8.8
+
+7. Add the certificate. Copy the Nginx files to the jump server as argocd.crt and argocd.key, then:
+
+powershell
+kubectl create secret tls argocd-server-tls -n argocd --cert=C:\hala\access\argocd.crt --key=C:\hala\access\argocd.key --dry-run=client -o yaml | kubectl apply -f -
+kubectl rollout restart deployment argocd-server -n argocd
+
+8. Test both sides:
+
+From	Expected
+Your Mac	https://<your-domain> opens with the lock icon
+Phone on mobile data, Wi-Fi off	It must not open
+
+If the phone can open it, unbind the EIP immediately and tell me.
+
+When it works, delete argocd.key from the jump server.
+
+Start with parts 1 to 5. Say ok when both listeners show the whitelist, or paste any error.
