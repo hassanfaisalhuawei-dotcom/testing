@@ -47,3 +47,7 @@ kubectl describe svc argocd-server -n argocd | Select-Object -Last 10
 If they're still TCP, or describe shows an error, don't fix them by hand. Send me the describe output.
 
 Keep the EIP unbound for now. Say ok when both listeners look right, and we'll attach the EIP and test your domain.
+
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update
+helm search repo argo/argo-cd --version 10.20.14
