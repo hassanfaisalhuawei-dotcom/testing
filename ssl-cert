@@ -1,61 +1,49 @@
-OK, public IP with a whitelist. I'll keep the certificate at Argo CD, so your listeners stay as TCP. Follow this order, because the whitelist must work before the public IP is attached.
+I understand that you haven't changed anything in the console and both listeners are still TCP. Good, that's the right starting point. We'll change them to HTTPS from the YAML, on the Windows jump server.
 
-1. Unbind the EIP for now, if it's already attached to this ELB.
+1. Check two things in the ELB console
 
-2. Find the IP you'll connect from. On your Mac, on the network you'll normally use:
+The ELB's specification includes Application (HTTP/HTTPS). If it shows only Network, change the specification first. HTTPS won't work without it.
+The EIP is unbound for now.
 
-bash
-curl -4 -s https://ifconfig.me; echo
+2. Copy your three IDs: the ELB ID, the certificate ID (from Certificates) and the group ID (from IP Address Groups).
 
-A fixed office or VPN IP is best. A home IP can change, and then you'd lose access until you update the list.
+3. Make a backup and open the file
 
-3. Create the whitelist. In Elastic Load Balance → IP Address Groups, create argocd-allowed with:
+powershell
+Copy-Item C:\hala\argocd\values-prod.yaml C:\hala\argocd\values-prod.backup.yaml
+notepad C:\hala\argocd\values-prod.yaml
 
-that public IP, with /32
-the Windows jump server's private IP, with /32
-
-Copy the group's ID.
-
-4. Turn it on. On the Windows jump server, open C:\hala\argocd\values-prod.yaml and set the service: block under server: to:
+4. Under server:, replace the service: block with this, put in your IDs and save:
 
 yaml
   service:
     type: LoadBalancer
     annotations:
       kubernetes.io/elb.class: performance
-      kubernetes.io/elb.id: "<your-ELB-ID>"
+      kubernetes.io/elb.id: "<ELB-ID>"
+      kubernetes.io/elb.protocol-port: "https:443,http:80"
+      kubernetes.io/elb.cert-id: "<certificate-ID>"
+      kubernetes.io/elb.security-pool-protocol: "on"
+      kubernetes.io/elb.tls-ciphers-policy: "tls-1-2-fs"
       kubernetes.io/elb.acl-id: "<IP-address-group-ID>"
       kubernetes.io/elb.acl-status: "on"
       kubernetes.io/elb.acl-type: "white"
 
-Then in PowerShell:
+Keep the spaces as shown: service: has 2 spaces before it, type: has 4, and the kubernetes.io lines have 6.
+
+5. Test it, then apply it
 
 powershell
-helm repo add argo https://argoproj.github.io/argo-helm
-helm repo update
+helm upgrade argocd argo/argo-cd --version 10.20.14 -n argocd -f C:\hala\argocd\values-prod.yaml --dry-run=server | Out-Null; if ($?) { "DRY RUN OK" }
+
+Only if you see DRY RUN OK:
+
+powershell
 helm upgrade argocd argo/argo-cd --version 10.20.14 -n argocd -f C:\hala\argocd\values-prod.yaml --wait --timeout 10m
+kubectl describe svc argocd-server -n argocd | Select-Object -Last 10
 
-5. Check it in the ELB console. Listeners 80 and 443 must both show Whitelist with argocd-allowed. Don't continue until both do.
+6. Refresh the ELB console after 1 to 2 minutes. You should see 443 as HTTPS and 80 as HTTP, both healthy with the whitelist on.
 
-6. Attach the EIP to the ELB, and check that your Hostinger A record points to it:
+If they're still TCP, or describe shows an error, don't fix them by hand. Send me the describe output.
 
-bash
-dig +short <your-domain> @8.8.8.8
-
-7. Add the certificate. Copy the Nginx files to the jump server as argocd.crt and argocd.key, then:
-
-powershell
-kubectl create secret tls argocd-server-tls -n argocd --cert=C:\hala\access\argocd.crt --key=C:\hala\access\argocd.key --dry-run=client -o yaml | kubectl apply -f -
-kubectl rollout restart deployment argocd-server -n argocd
-
-8. Test both sides:
-
-From	Expected
-Your Mac	https://<your-domain> opens with the lock icon
-Phone on mobile data, Wi-Fi off	It must not open
-
-If the phone can open it, unbind the EIP immediately and tell me.
-
-When it works, delete argocd.key from the jump server.
-
-Start with parts 1 to 5. Say ok when both listeners show the whitelist, or paste any error.
+Keep the EIP unbound for now. Say ok when both listeners look right, and we'll attach the EIP and test your domain.
