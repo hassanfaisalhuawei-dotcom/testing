@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.20.14
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $values/k8s/infra-tools/argocd/hwc-prod/values.yaml
+    - repoURL: https://gitlab.hala.com/infrastructure/gitops-prod.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
