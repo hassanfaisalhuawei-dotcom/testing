@@ -1,0 +1,44 @@
+2. Install certbot in your home folder
+
+bash
+python3 -m venv ~/certbot-env
+~/certbot-env/bin/pip install certbot
+
+If your Mac says python3 needs the developer tools and asks for an admin password, use the jump server for this one step.
+
+3. Get the certificate
+
+bash
+mkdir -p ~/certs
+~/certbot-env/bin/certbot certonly --manual --preferred-challenges dns --key-type rsa \
+  --config-dir ~/certs/config --work-dir ~/certs/work --logs-dir ~/certs/logs \
+  -d app.example.com
+
+It shows a TXT record. Don't press Enter yet:
+
+In Hostinger, add a TXT record named _acme-challenge.app with the value shown.
+In a second Terminal window, wait until the value appears:
+bash
+dig +short TXT _acme-challenge.app.example.com @8.8.8.8
+Go back and press Enter.
+
+4. Copy it into Huawei Cloud
+
+In Elastic Load Balance → Certificates → Add Certificate → Server certificate, run each command and paste into the matching field:
+
+bash
+pbcopy < ~/certs/config/live/app.example.com/fullchain.pem   # Certificate content
+pbcopy < ~/certs/config/live/app.example.com/privkey.pem     # Private key
+
+Keep the private key only on your Mac and in Huawei Cloud. Never send it here.
+
+5. Test HTTPS, after we add the listener
+
+bash
+curl -I https://app.example.com
+
+Until the listener exists, this will fail, which is normal.
+
+For the listener, I still need to know what's behind this ELB (an app in CCE, a normal server or Argo CD) and its port. If it's Argo CD, don't attach the public IP before limiting access to your own IPs.
+
+Say ok when the certificate is uploaded, and send me that answer. Then I'll give you the exact HTTPS settings.
