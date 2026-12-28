@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rabbitmq-system
+  labels:
+    app.kubernetes.io/part-of: rabbitmq
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    # Argo CD must never delete this namespace: that would delete RabbitMQ and its disks
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
