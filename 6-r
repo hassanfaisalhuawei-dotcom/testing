@@ -1,0 +1,16 @@
+# SSD disks for RabbitMQ (the built-in csi-disk-topology class uses SAS)
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: rabbitmq-ssd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+provisioner: everest-csi-provisioner
+parameters:
+  csi.storage.k8s.io/csi-driver-name: disk.csi.everest.io
+  csi.storage.k8s.io/fstype: ext4
+  everest.io/disk-volume-type: SSD        # Ultra-high I/O
+  everest.io/passthrough: "true"
+reclaimPolicy: Retain                     # keep the disk even if its PVC is deleted
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer   # create the disk in the pod's own AZ
