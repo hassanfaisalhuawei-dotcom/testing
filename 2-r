@@ -1,0 +1,26 @@
+# Private ELB for apps outside this CCE cluster.
+# BEFORE PUSHING: replace <PRIVATE_ELB_ID> with the ID of a new, dedicated,
+# private ELB. Do not reuse the Argo CD ELB: it has a public EIP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-lb
+  namespace: rabbitmq-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"         # created after the RabbitMQ cluster
+    kubernetes.io/elb.class: performance      # dedicated ELB
+    kubernetes.io/elb.id: <PRIVATE_ELB_ID>    # cannot be changed after creation
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+      protocol: TCP
+    # Management web page: remove the "#" from the 4 lines below to enable it
+    # - name: management
+    #   port: 15672
+    #   targetPort: 15672
+    #   protocol: TCP
