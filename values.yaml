@@ -1,0 +1,91 @@
+# Everything here except node-exporter runs on the "operators" node pool.
+# If your pool has another name, change it on the next line only.
+x-node-selector: &operatorsPool
+  cce.cloud.com/cce-nodepool: operators
+x-tolerations: &operatorsTolerations
+  - operator: Exists        # accept whatever taint the operators pool has
+    effect: NoSchedule
+
+kube-prometheus-stack:
+  fullnameOverride: monitoring
+
+  prometheusOperator:
+    nodeSelector: *operatorsPool
+    tolerations: *operatorsTolerations
+    admissionWebhooks:
+      enabled: false
+    tls:
+      enabled: false
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {memory: 256Mi}
+
+  prometheus:
+    prometheusSpec:
+      nodeSelector: *operatorsPool
+      tolerations: *operatorsTolerations
+      replicas: 1
+      retention: 15d
+      retentionSize: 40GB
+      resources:
+        requests: {cpu: 250m, memory: 1Gi}
+        limits: {memory: 2Gi}
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: csi-disk-topology
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 50Gi
+      # Pick up monitors and rules from every namespace and app
+      serviceMonitorSelectorNilUsesHelmValues: false
+      podMonitorSelectorNilUsesHelmValues: false
+      ruleSelectorNilUsesHelmValues: false
+
+  # Alerts show in Prometheus and Alertmanager. No email or Slack receiver is set yet.
+  alertmanager:
+    alertmanagerSpec:
+      nodeSelector: *operatorsPool
+      tolerations: *operatorsTolerations
+      resources:
+        requests: {cpu: 20m, memory: 64Mi}
+        limits: {memory: 128Mi}
+
+  grafana:
+    nodeSelector: *operatorsPool
+    tolerations: *operatorsTolerations
+    admin:
+      existingSecret: grafana-admin     # created once with kubectl, never stored in Git
+      userKey: admin-user
+      passwordKey: admin-password
+    persistence:
+      enabled: true
+      storageClassName: csi-disk-topology
+      size: 10Gi
+    deploymentStrategy:
+      type: Recreate                    # the disk can attach to one node at a time
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {memory: 512Mi}
+    service:
+      type: LoadBalancer
+      port: 80
+      annotations:
+        kubernetes.io/elb.class: performance
+        kubernetes.io/elb.id: <PRIVATE_ELB_ID>   # the RabbitMQ private ELB can be reused
+
+  kube-state-metrics:
+    nodeSelector: *operatorsPool
+    tolerations: *operatorsTolerations
+    # Needed by the RabbitMQ alerts
+    metricLabelsAllowlist:
+      - statefulsets=[app.kubernetes.io/name,app.kubernetes.io/component]
+      - persistentvolumeclaims=[app.kubernetes.io/name,app.kubernetes.io/component]
+
+  # Managed by Huawei Cloud or not reachable on CCE, so not monitored
+  kubeControllerManager: {enabled: false}
+  kubeScheduler: {enabled: false}
+  kubeEtcd: {enabled: false}
+  kubeProxy: {enabled: false}
+  coreDns: {enabled: false}
