@@ -1,0 +1,18 @@
+# Replace the two <...> values before committing
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rabbitmq
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: <GITLAB_REPO_URL>     # same URL as in Argo CD > Settings > Repositories
+    targetRevision: <BRANCH>
+    path: k8s/huawei/rabbitmq-system
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rabbitmq-system
+  syncPolicy:                      # manual sync until the first deployment is healthy
+    syncOptions:
+      - ServerSideApply=true       # needed for the large CRDs
