@@ -1,2 +1,3 @@
 kubectl get nodes -l workload=rabbitmq -L topology.kubernetes.io/zone
 kubectl get nodes -l workload=rabbitmq -o custom-columns="NAME:.metadata.name,TAINTS:.spec.taints"
+kubectl get storageclass csi-disk-topology -o yaml | Select-String "disk-volume-type"
