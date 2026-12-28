@@ -1,0 +1,52 @@
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: rabbitmq
+  namespace: rabbitmq-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    # Deleting this object deletes the RabbitMQ disks, so Argo CD must never do it
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+spec:
+  replicas: 3                 # one per node, so the pool needs 3 nodes
+  image: rabbitmq:3.10.13-management   # same version as OCI
+  service:
+    type: ClusterIP           # reachable inside the cluster only
+  persistence:
+    storageClassName: rabbitmq-ssd   # SSD, defined in storageclass.yaml
+    storage: 50Gi             # can be increased later, not decreased
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+    limits:
+      cpu: "2"
+      memory: 2Gi             # keep equal to the memory request
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: workload
+                operator: In
+                values: ["rabbitmq"]
+    podAntiAffinity:
+      # never two RabbitMQ pods on the same node
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      # spread across AZs when possible
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            topologyKey: topology.kubernetes.io/zone
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: rabbitmq
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: rabbitmq
+      effect: NoSchedule
