@@ -1,3 +1,6 @@
+ls -l /root/.ssh/id_huawei* /home/*/.ssh/id_huawei* 2>/dev/null
+rm -i /root/.ssh/id_huawei /root/.ssh/id_huawei.pub
+
 U=huawei
 H=$(getent passwd $U | cut -d: -f6)
 G=$(id -gn $U)
