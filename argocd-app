@@ -1,1 +1,83 @@
+global:
+  domain: argocd.hala.com
+  # Run all Argo CD pods on the operators node pool
+  nodeSelector:
+    workload: operators
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: operators
+      effect: NoSchedule
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: topology.kubernetes.io/zone
+      whenUnsatisfiable: ScheduleAnyway
 
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      memory: 2Gi
+
+server:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  # Argo CD ELB
+  service:
+    type: LoadBalancer
+    annotations:
+      kubernetes.io/elb.class: "performance"
+      kubernetes.io/elb.id: "4338314b-b16d-42c6-8961-a5b31b49fec9"
+      kubernetes.io/elb.protocol-port: "https:443,http:80"
+      kubernetes.io/elb.cert-id: "ae08f166b9884371b6fe4eff3a2b3bff"
+      kubernetes.io/elb.security-pool-protocol: "on"
+      kubernetes.io/elb.tls-ciphers-policy: "tls-1-2-fs"
+      kubernetes.io/elb.acl-id: "8cf35476-4da9-4608-94bc-42d2c0409c80"
+      kubernetes.io/elb.acl-status: "on"
+      kubernetes.io/elb.acl-type: "white"
+
+repoServer:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+applicationSet:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+redis:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+redis-ha:
+  enabled: false
+
+dex:
+  enabled: false
