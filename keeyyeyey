@@ -10,3 +10,5 @@ chmod 600 /home/ahmed/.ssh/authorized_keys
 command -v restorecon >/dev/null && restorecon -R /home/ahmed/.ssh
 
 ssh-keygen -lf /home/ahmed/.ssh/authorized_keys
+
+awk -F: '$3==0 || ($3>=1000 && $3<65534) {print $1, $3, $6, $7}' /etc/passwd
