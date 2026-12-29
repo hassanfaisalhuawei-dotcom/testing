@@ -1,0 +1,8 @@
+PUBKEY='ssh-ed25519 AAAA... ahmed'
+NEWUSER=ahmed
+
+useradd -m -s /bin/bash "$NEWUSER"
+install -d -m 700 -o "$NEWUSER" -g "$NEWUSER" /home/$NEWUSER/.ssh
+echo "$PUBKEY" > /home/$NEWUSER/.ssh/authorized_keys
+chown "$NEWUSER:$NEWUSER" /home/$NEWUSER/.ssh/authorized_keys
+chmod 600 /home/$NEWUSER/.ssh/authorized_keys
