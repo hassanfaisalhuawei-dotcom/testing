@@ -1,19 +1,10 @@
-PUBKEY='PASTE-THE-WHOLE-LINE-HERE'
+U=huawei
+H=$(getent passwd $U | cut -d: -f6)
+G=$(id -gn $U)
 
-id ahmed || useradd -m -s /bin/bash ahmed
-mkdir -p /home/ahmed/.ssh
-echo "$PUBKEY" > /home/ahmed/.ssh/authorized_keys
-chown -R ahmed:ahmed /home/ahmed/.ssh
-chmod go-w /home/ahmed
-chmod 700 /home/ahmed/.ssh
-chmod 600 /home/ahmed/.ssh/authorized_keys
-command -v restorecon >/dev/null && restorecon -R /home/ahmed/.ssh
-
-ssh-keygen -lf /home/ahmed/.ssh/authorized_keys
-
-awk -F: '$3==0 || ($3>=1000 && $3<65534) {print $1, $3, $6, $7}' /etc/passwd
-
-for u in huawei ahmed hassanfaisal; do
-  pkill -KILL -u "$u"
-  userdel -r "$u"
-done
+install -d -m 700 -o $U -g "$G" "$H/.ssh"
+echo "$PUBKEY" >> "$H/.ssh/authorized_keys"
+chown $U:"$G" "$H/.ssh/authorized_keys"
+chmod 600 "$H/.ssh/authorized_keys"
+chmod go-w "$H"
+command -v restorecon >/dev/null && restorecon -R "$H/.ssh"
