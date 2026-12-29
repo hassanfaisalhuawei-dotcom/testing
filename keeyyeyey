@@ -28,3 +28,10 @@ bash
 ssh -i ~/.ssh/id_huawei -o IdentitiesOnly=yes huawei@<JUMP_EIP>
 
 If it asks Enter passphrase for key, type your passphrase and you're in. If it asks for huawei@...'s password, send me the output of step 4.
+
+
+chown -R huawei: /home/huawei/.ssh
+chmod go-w /home/huawei
+chmod 700 /home/huawei/.ssh
+chmod 600 /home/huawei/.ssh/authorized_keys
+ssh-keygen -lf /home/huawei/.ssh/authorized_keys
