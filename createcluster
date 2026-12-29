@@ -1,0 +1,22 @@
+{
+  "kind": "Cluster",
+  "apiVersion": "v3",
+  "metadata": { "name": "cce-turbo-131" },
+  "spec": {
+    "category": "Turbo",
+    "type": "VirtualMachine",
+    "flavor": "cce.s2.small",
+    "version": "v1.31.1",
+    "hostNetwork": {
+      "vpc": "<VPC_ID>",
+      "subnet": "<NETWORK_ID>"
+    },
+    "containerNetwork": { "mode": "eni" },
+    "eniNetwork": {
+      "subnets": [{ "subnetID": "<IPV4_SUBNET_ID>" }]
+    },
+    "serviceNetwork": { "IPv4CIDR": "10.247.0.0/16" },
+    "authentication": { "mode": "rbac" },
+    "billingMode": 0
+  }
+}
